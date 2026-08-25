@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>WebSocket Chat</title>
+    <style>
+        body {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: monospace;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        #status {
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .green {
+            color: #4caf50;
+        }
+
+        .red {
+            color: #f44336;
+        }
+
+        .yellow {
+            color: #ffeb3b;
+        }
+
+        #terminal {
+            background: #000;
+            border: 1px solid #444;
+            height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            margin: 20px 0;
+        }
+
+        .msg {
+            margin: 5px 0;
+        }
+
+        .sent {
+            color: #82aaff;
+        }
+
+        .recv {
+            color: #c3e88d;
+        }
+
+        input {
+            background: #333;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 8px;
+            width: 70%;
+        }
+
+        button {
+            background: #4caf50;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Chat With WebSockets</h1>
+    <p id="status" class="yellow">Connecting....</p>
+
+    <div id="terminal"></div>
+
+    <input type="text" id="msgInput" placeholder="Type a message...">
+    <button onclick="sendMsg()">Send</button>
+
+    <script>
+
+        // Using a public echo server so it works out-of-the-box for testing
+        const socket = new WebSocket('ws://localhost:3000');
+
+        const status = document.getElementById('status');
+        const terminal = document.getElementById('terminal');
+        const input = document.getElementById('msgInput');
+
+        socket.onerror = () => { status.textContent = 'Disconnected'; status.className = 'red';};
+        socket.onopen = () => { status.textContent = 'Connected'; status.className = 'green';  appendMessage("Client Connected", false);};        
+        socket.onclose = () => { status.textContent = 'Disconnected'; status.className = 'red'; appendMessage("Client Disconnected", false);};
+        socket.onmessage = (e) => appendMessage(e.data);
+
+        input.addEventListener('keypress', (e) => e.key === 'Enter' && sendMsg());
+        input.focus();
+        
+        function sendMsg() {
+            if (!input.value || socket.readyState !== socket.OPEN) 
+                return;
+
+            appendMessage(input.value, false);
+            socket.send(input.value);
+            input.value = '';
+        }
+
+        function appendMessage(message, incoming = true) {
+            const div = document.createElement('div');
+            div.className = `msg ${incoming ? "recv" : "sent"}`;
+            div.textContent = `${incoming ? ">" : "<"} ${message}`;
+            terminal.append(div);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+</script>
+</body>
+
+</html>
